@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Messages">
+  <meta name="theme-color" content="#007AFF">
+  <title>Messages</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <!-- iPadOS In-App Dynamic Notification Banner -->
+  <div id="inapp-notif" class="inapp-notif" role="button" tabindex="0" aria-live="polite">
+    <div id="inapp-notif-avatar" class="notif-avatar"></div>
+    <div class="notif-body">
+      <div class="notif-top">
+        <span id="inapp-notif-title" class="notif-title">Messages</span>
+        <span class="notif-now">now</span>
+      </div>
+      <div id="inapp-notif-text" class="notif-text"></div>
+    </div>
+    <button type="button" id="inapp-notif-close" class="notif-close" aria-label="Dismiss notification">✕</button>
+  </div>
+
+  <!-- AUTHENTICATION SCREEN (Apple ID / iMessage Welcome Sheet) -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card glass-surface">
+      <div class="auth-brand">
+        <div class="app-icon-large">
+          <svg viewBox="0 0 120 120" width="68" height="68" aria-hidden="true">
+            <defs>
+              <linearGradient id="msgAppBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#6BF178"/>
+                <stop offset="100%" stop-color="#19C73D"/>
+              </linearGradient>
+            </defs>
+            <rect width="120" height="120" rx="28" fill="url(#msgAppBg)"/>
+            <path d="M60 27c-22 0-40 14.3-40 32 0 10.1 5.9 19 15.2 24.9-1.2 5.6-4.2 10.8-8.2 13.6 6.8 0 13.4-2.8 18.3-6.6 4.7 1.2 9.6 1.9 14.7 1.9 22 0 40-14.3 40-32S82 27 60 27z" fill="#fff"/>
+          </svg>
+        </div>
+        <h1>Messages</h1>
+        <p id="auth-backend-pill" class="backend-pill">Local Mode · Device Storage</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" id="tab-signin" data-auth-tab="signin">Sign In</button>
+        <button type="button" class="auth-tab" id="tab-signup" data-auth-tab="signup">Create Account</button>
+      </div>
+
+      <!-- Sign In Form -->
+      <form id="signin-form" class="auth-form">
+        <label class="ios-field">
+          <span>Username or @handle</span>
+          <input type="text" id="signin-user" autocomplete="username" placeholder="e.g. alex or @alex.ipad" required>
+        </label>
+        <label class="ios-field">
+          <span>Password</span>
+          <input type="password" id="signin-pass" autocomplete="current-password" placeholder="Enter your password" required>
+        </label>
+        <div id="signin-error" class="auth-error"></div>
+        <button type="submit" class="ios-primary-btn" id="btn-signin-submit">Sign In to Messages</button>
+      </form>
+
+      <!-- Sign Up Form -->
+      <form id="signup-form" class="auth-form hidden">
+        <div class="signup-avatar-picker">
+          <div id="signup-avatar-preview" class="avatar-lg" style="background:#007AFF;">A</div>
+          <div class="avatar-picker-controls">
+            <div class="color-swatches" id="signup-color-swatches">
+              <button type="button" class="swatch active" data-color="#007AFF" style="background:#007AFF;"></button>
+              <button type="button" class="swatch" data-color="#34C759" style="background:#34C759;"></button>
+              <button type="button" class="swatch" data-color="#AF52DE" style="background:#AF52DE;"></button>
+              <button type="button" class="swatch" data-color="#FF2D55" style="background:#FF2D55;"></button>
+              <button type="button" class="swatch" data-color="#FF9500" style="background:#FF9500;"></button>
+              <button type="button" class="swatch" data-color="#5856D6" style="background:#5856D6;"></button>
+              <button type="button" class="swatch" data-color="#00C7BE" style="background:#00C7BE;"></button>
+            </div>
+            <input type="text" id="signup-emoji" maxlength="4" placeholder="Optional Memoji/Emoji (e.g. 😎)" class="mini-input">
+          </div>
+        </div>
+
+        <div class="auth-grid-2">
+          <label class="ios-field">
+            <span>Username</span>
+            <input type="text" id="signup-username" autocomplete="username" placeholder="login username" required>
+          </label>
+          <label class="ios-field">
+            <span>Display Name</span>
+            <input type="text" id="signup-displayname" placeholder="Alex Rivera" required>
+          </label>
+        </div>
+
+        <label class="ios-field">
+          <span>Choose Your @Handle</span>
+          <div class="handle-input-wrap">
+            <span class="handle-at">@</span>
+            <input type="text" id="signup-handle" placeholder="alex.ipad" required>
+          </div>
+          <small id="signup-handle-hint" class="field-hint">3–24 chars (letters, numbers, . _ -). Friends message this @handle.</small>
+        </label>
+
+        <label class="ios-field">
+          <span>Password</span>
+          <input type="password" id="signup-pass" autocomplete="new-password" placeholder="At least 4 characters" required>
+        </label>
+
+        <div id="signup-error" class="auth-error"></div>
+        <button type="submit" class="ios-primary-btn" id="btn-signup-submit">Create Forever Account</button>
+      </form>
+
+      <div class="auth-footer-actions">
+        <button type="button" class="link-btn" id="btn-open-cloud-from-auth">☁️ GitHub Pages Cross-Device Cloud Setup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN iPadOS MESSAGES APP SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Left Sidebar (Master View) -->
+    <aside id="sidebar" class="sidebar">
+      <header class="sidebar-header">
+        <div class="sidebar-top-row">
+          <button type="button" class="icon-pill-btn" id="btn-edit-chats" title="Manage / Filter">Edit</button>
+          <div class="sidebar-title-wrap">
+            <h2 class="sidebar-title">Messages</h2>
+            <span id="sidebar-unread-pill" class="unread-badge hidden">0</span>
+          </div>
+          <div class="sidebar-top-actions">
+            <button type="button" class="icon-circle-btn" id="btn-new-group" title="New Group Chat" aria-label="New Group Chat">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            </button>
+            <button type="button" class="icon-circle-btn accent" id="btn-compose" title="New Message (Cmd/Ctrl+N)" aria-label="Compose">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- iPadOS Frosted Search Bar -->
+        <div class="search-bar-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input type="search" id="chat-search" placeholder="Search handles, messages, groups" autocomplete="off">
+        </div>
+
+        <!-- iOS/iPadOS Filter Segmented Bar -->
+        <div class="filter-pills" id="filter-pills">
+          <button type="button" class="filter-pill active" data-filter="all">All</button>
+          <button type="button" class="filter-pill" data-filter="unread">Unread</button>
+          <button type="button" class="filter-pill" data-filter="groups">Groups</button>
+          <button type="button" class="filter-pill" data-filter="known">Contacts</button>
+        </div>
+      </header>
+
+      <div class="sidebar-scroll">
+        <!-- Pinned Conversations (3-Column iPad Grid) -->
+        <section id="pinned-section" class="pinned-section hidden">
+          <div id="pinned-grid" class="pinned-grid"></div>
+        </section>
+
+        <!-- Conversation Rows -->
+        <div id="conversation-list" class="conversation-list"></div>
+        <div id="conversation-empty" class="sidebar-empty hidden">
+          <p>No conversations yet.</p>
+          <button type="button" class="ios-secondary-btn" id="btn-empty-compose">Start a New Message</button>
+        </div>
+      </div>
+
+      <!-- Bottom Account & Sync Bar -->
+      <footer class="sidebar-footer">
+        <button type="button" class="my-profile-btn" id="btn-open-profile">
+          <div id="my-avatar" class="avatar-sm"></div>
+          <div class="my-profile-meta">
+            <span id="my-display-name" class="my-name">User</span>
+            <span id="my-handle-label" class="my-handle">@handle</span>
+          </div>
+        </button>
+        <div class="footer-icon-group">
+          <button type="button" class="icon-circle-btn small" id="btn-notif-bell" title="Notifications & Focus">🔔</button>
+          <button type="button" class="icon-circle-btn small" id="btn-theme-toggle" title="Appearance (Light/Dark)">🌗</button>
+          <button type="button" class="icon-circle-btn small" id="btn-cloud-setup" title="Cloud Sync Settings">☁️</button>
+        </div>
+      </footer>
+    </aside>
+
+    <!-- Right Detail Chat Stage -->
+    <main id="chat-stage" class="chat-stage wallpaper-classic">
+      <canvas id="screen-effects-canvas" class="screen-effects-canvas"></canvas>
+      <div id="screen-effects-overlay" class="screen-effects-overlay"></div>
+
+      <!-- Empty Welcome Placeholder (when no thread selected on iPad) -->
+      <div id="no-chat-selected" class="no-chat-selected">
+        <div class="empty-chat-card glass-surface">
+          <div class="empty-chat-badge">iMessage Web</div>
+          <h3>Select a Conversation</h3>
+          <p>Pick a thread from the sidebar, search any <strong>@handle</strong>, or create an iPadOS group chat.</p>
+          <div class="empty-chat-btns">
+            <button type="button" class="ios-primary-btn" id="btn-welcome-new-dm">New Message</button>
+            <button type="button" class="ios-secondary-btn" id="btn-welcome-new-group">Create Group</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Conversation Workspace -->
+      <div id="active-chat" class="active-chat hidden">
+        <!-- Frosted iPadOS Chat Header -->
+        <header class="chat-header glass-header">
+          <div class="chat-header-left">
+            <button type="button" class="icon-circle-btn" id="btn-toggle-sidebar" title="Toggle Sidebar">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="3" x2="9" y2="21"/>
+              </svg>
+            </button>
+            <button type="button" class="mobile-back-btn" id="btn-mobile-back">‹ Messages</button>
+          </div>
+
+          <button type="button" class="chat-header-center" id="btn-open-chat-info" title="View Contact / Group Info">
+            <div id="chat-header-avatar" class="avatar-md"></div>
+            <div class="chat-header-titles">
+              <div class="chat-header-name-row">
+                <span id="chat-header-name">Contact</span>
+                <span class="header-chevron">›</span>
+              </div>
+              <span id="chat-header-sub" class="chat-header-sub">@handle · Active</span>
+            </div>
+          </button>
+
+          <div class="chat-header-right">
+            <button type="button" class="icon-circle-btn" id="btn-facetime-sim" title="Quick Audio/FaceTime Ping">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+              </svg>
+            </button>
+            <button type="button" class="icon-circle-btn" id="btn-chat-info-icon" title="Details & Background">ⓘ</button>
+          </div>
+        </header>
+
+        <!-- Scrollable Timeline -->
+        <div id="message-scroll" class="message-scroll">
+          <div id="message-list" class="message-list"></div>
+          <div id="typing-indicator-row" class="typing-indicator-row hidden">
+            <div class="typing-bubble">
+              <span></span><span></span><span></span>
+            </div>
+            <span id="typing-who-label" class="typing-who-label"></span>
+          </div>
+        </div>
+
+        <!-- Inline Reply / Edit / Selected Effect Banner -->
+        <div id="composer-context-bar" class="composer-context-bar hidden">
+          <div class="context-bar-accent"></div>
+          <div class="context-bar-text">
+            <strong id="context-bar-title">Replying</strong>
+            <span id="context-bar-preview"></span>
+          </div>
+          <button type="button" id="btn-clear-context" class="context-clear-btn">✕</button>
+        </div>
+
+        <!-- Inline Text Effects / Formatting Bar (iOS 18 Style) -->
+        <div id="text-format-bar" class="text-format-bar hidden">
+          <button type="button" class="fmt-btn" data-fmt="bold"><strong>B</strong></button>
+          <button type="button" class="fmt-btn" data-fmt="italic"><em>I</em></button>
+          <button type="button" class="fmt-btn" data-fmt="underline"><u>U</u></button>
+          <button type="button" class="fmt-btn" data-fmt="strike"><s>S</s></button>
+          <span class="fmt-sep"></span>
+          <button type="button" class="fmt-fx-chip" data-textfx="big">Big</button>
+          <button type="button" class="fmt-fx-chip" data-textfx="small">Small</button>
+          <button type="button" class="fmt-fx-chip" data-textfx="shake">Shake</button>
+          <button type="button" class="fmt-fx-chip" data-textfx="nod">Nod</button>
+          <button type="button" class="fmt-fx-chip" data-textfx="explode">Explode</button>
+          <button type="button" class="fmt-fx-chip" data-textfx="ripple">Ripple</button>
+          <button type="button" class="fmt-fx-chip" data-textfx="bloom">Bloom</button>
+          <button type="button" class="fmt-fx-chip" data-textfx="jitter">Jitter</button>
+        </div>
+
+        <!-- Audio Recording HUD -->
+        <div id="audio-recorder-bar" class="audio-recorder-bar hidden">
+          <button type="button" id="btn-cancel-audio" class="rec-cancel-btn">✕</button>
+          <div class="rec-dot"></div>
+          <span id="rec-timer" class="rec-timer">0:00</span>
+          <div id="rec-waveform" class="rec-waveform"></div>
+          <button type="button" id="btn-send-audio" class="rec-send-btn">↑</button>
+        </div>
+
+        <!-- Bottom Composer Bar -->
+        <footer class="composer-footer">
+          <button type="button" id="btn-apps-plus" class="plus-circle-btn" title="iMessage Apps (+)" aria-label="iMessage Apps">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </button>
+
+          <div class="composer-pill">
+            <textarea id="msg-input" rows="1" placeholder="iMessage" autocomplete="off"></textarea>
+            <button type="button" id="btn-toggle-format" class="composer-mini-btn" title="Text Effects & Formatting (iOS 18)">Aa</button>
+            <button type="button" id="btn-toggle-effects" class="composer-mini-btn" title="Bubble & Screen Effects">✨</button>
+            <button type="button" id="btn-mic-start" class="composer-mini-btn" title="Record Audio Message">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>
+              </svg>
+            </button>
+            <button type="button" id="btn-send" class="send-arrow-btn hidden" title="Send (Enter) · Hold for Effects">↑</button>
+          </div>
+        </footer>
+      </div>
+
+      <!-- "+" iMessage Apps Drawer (iOS/iPadOS 18 Vertical Grid) -->
+      <div id="apps-drawer" class="apps-drawer glass-surface hidden">
+        <div class="apps-drawer-grid">
+          <button type="button" class="app-tile" id="app-tile-photo">
+            <span class="app-tile-icon" style="background:linear-gradient(135deg,#FF9F0A,#FF2D55);">🖼️</span>
+            <span>Photos</span>
+          </button>
+          <button type="button" class="app-tile" id="app-tile-audio">
+            <span class="app-tile-icon" style="background:linear-gradient(135deg,#FF3B30,#FF6B6B);">🎙️</span>
+            <span>Audio</span>
+          </button>
+          <button type="button" class="app-tile" id="app-tile-later">
+            <span class="app-tile-icon" style="background:linear-gradient(135deg,#007AFF,#5AC8FA);">🕒</span>
+            <span>Send Later</span>
+          </button>
+          <button type="button" class="app-tile" id="app-tile-poll">
+            <span class="app-tile-icon" style="background:linear-gradient(135deg,#5856D6,#AF52DE);">📊</span>
+            <span>Polls</span>
+          </button>
+          <button type="button" class="app-tile" id="app-tile-checkin">
+            <span class="app-tile-icon" style="background:linear-gradient(135deg,#34C759,#FFCC00);">📍</span>
+            <span>Check In</span>
+          </button>
+          <button type="button" class="app-tile" id="app-tile-sketch">
+            <span class="app-tile-icon" style="background:linear-gradient(135deg,#1C1C1E,#636366);">✏️</span>
+            <span>Sketch</span>
+          </button>
+          <button type="button" class="app-tile" id="app-tile-stickers">
+            <span class="app-tile-icon" style="background:linear-gradient(135deg,#FFCC00,#FF9500);">🫧</span>
+            <span>Stickers</span>
+          </button>
+          <button type="button" class="app-tile" id="app-tile-effects">
+            <span class="app-tile-icon" style="background:linear-gradient(135deg,#007AFF,#AF52DE);">✨</span>
+            <span>Effects</span>
+          </button>
+        </div>
+        <input type="file" id="photo-file-input" accept="image/*" class="hidden">
+      </div>
+    </main>
+
+    <!-- Right-side Contact / Group Details Sheet (iPadOS Inspector Drawer) -->
+    <aside id="info-drawer" class="info-drawer hidden">
+      <header class="info-drawer-header">
+        <button type="button" class="link-btn" id="btn-close-info">Done</button>
+        <span class="info-title">Details</span>
+        <span style="width:42px;"></span>
+      </header>
+      <div id="info-drawer-content" class="info-drawer-content"></div>
+    </aside>
+  </div>
+
+  <!-- FLOATING TAPBACK + MESSAGE ACTIONS POPOVER (iOS/iPadOS 18) -->
+  <div id="tapback-backdrop" class="tapback-backdrop hidden">
+    <div id="tapback-popover" class="tapback-popover">
+      <div class="tapback-pill glass-surface" id="tapback-pill">
+        <button type="button" class="tb-btn" data-emoji="❤️" title="Love">❤️</button>
+        <button type="button" class="tb-btn" data-emoji="👍" title="Like">👍</button>
+        <button type="button" class="tb-btn" data-emoji="👎" title="Dislike">👎</button>
+        <button type="button" class="tb-btn" data-emoji="😂" title="Laugh">😂</button>
+        <button type="button" class="tb-btn" data-emoji="‼️" title="Emphasize">‼️</button>
+        <button type="button" class="tb-btn" data-emoji="❓" title="Question">❓</button>
+        <button type="button" class="tb-more-btn" id="btn-tb-any-emoji" title="Any Emoji">+</button>
+      </div>
+      <div id="tb-emoji-picker" class="tb-emoji-picker glass-surface hidden"></div>
+      <div class="tb-actions-menu glass-surface" id="tb-actions-menu"></div>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <!-- Compose / New DM / New Group Modal -->
+    <div id="modal-compose" class="ios-modal glass-surface hidden">
+      <div class="ios-modal-header">
+        <button type="button" class="link-btn" data-close-modal>Cancel</button>
+        <h3 id="compose-modal-title">New Message</h3>
+        <button type="button" class="link-btn strong" id="btn-compose-go">Start</button>
+      </div>
+      <div class="ios-modal-body">
+        <div id="group-name-wrap" class="hidden">
+          <label class="ios-field">
+            <span>Group Name (Optional)</span>
+            <input type="text" id="compose-group-name" placeholder="e.g. Weekend Plans, Study Squad">
+          </label>
+          <div class="auth-grid-2" style="margin-top:8px;">
+            <label class="ios-field">
+              <span>Group Emoji</span>
+              <input type="text" id="compose-group-emoji" maxlength="4" value="👥">
+            </label>
+            <label class="ios-field">
+              <span>Group Accent</span>
+              <select id="compose-group-color" class="ios-select">
+                <option value="#5856D6">Indigo</option>
+                <option value="#007AFF">iMessage Blue</option>
+                <option value="#34C759">Green</option>
+                <option value="#FF2D55">Pink</option>
+                <option value="#FF9500">Orange</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <label class="ios-field">
+          <span>To (@handle):</span>
+          <input type="text" id="compose-handle-input" placeholder="Search or type @handle...">
+        </label>
+        <div id="compose-selected-chips" class="chips-row"></div>
+        <div class="directory-label">All Registered Handles</div>
+        <div id="compose-directory" class="directory-list"></div>
+        <div id="compose-error" class="auth-error"></div>
+      </div>
+    </div>
+
+    <!-- Effects Picker Modal ("Send with Effect") -->
+    <div id="modal-effects" class="ios-modal glass-surface hidden">
+      <div class="ios-modal-header">
+        <button type="button" class="link-btn" data-close-modal>Cancel</button>
+        <h3>Send with Effect</h3>
+        <button type="button" class="link-btn strong" id="btn-effect-clear">Clear</button>
+      </div>
+      <div class="ios-modal-body">
+        <div class="effect-tabs">
+          <button type="button" class="auth-tab active" data-ef-tab="bubble">Bubble</button>
+          <button type="button" class="auth-tab" data-ef-tab="screen">Screen</button>
+        </div>
+        <div id="ef-list-bubble" class="effect-grid">
+          <button type="button" class="ef-card" data-bubble-ef="slam"><strong>💥 Slam</strong><span>Heavy impact drop</span></button>
+          <button type="button" class="ef-card" data-bubble-ef="loud"><strong>📢 Loud</strong><span>Expands &amp; shakes</span></button>
+          <button type="button" class="ef-card" data-bubble-ef="gentle"><strong>🍃 Gentle</strong><span>Soft quiet whisper</span></button>
+          <button type="button" class="ef-card" data-bubble-ef="ink"><strong>🫥 Invisible Ink</strong><span>Tap or rub to reveal</span></button>
+        </div>
+        <div id="ef-list-screen" class="effect-grid hidden">
+          <button type="button" class="ef-card" data-screen-ef="confetti"><strong>🎊 Confetti</strong><span>60fps confetti shower</span></button>
+          <button type="button" class="ef-card" data-screen-ef="fireworks"><strong>🎆 Fireworks</strong><span>Sky bursts across screen</span></button>
+          <button type="button" class="ef-card" data-screen-ef="balloons"><strong>🎈 Balloons</strong><span>Floating 3D balloons</span></button>
+          <button type="button" class="ef-card" data-screen-ef="love"><strong>❤️ Love</strong><span>Rising glowing hearts</span></button>
+          <button type="button" class="ef-card" data-screen-ef="lasers"><strong>🌈 Lasers</strong><span>Neon light beams</span></button>
+          <button type="button" class="ef-card" data-screen-ef="celebration"><strong>✨ Celebration</strong><span>Golden sparklers</span></button>
+          <button type="button" class="ef-card" data-screen-ef="echo"><strong>🔁 Echo</strong><span>Multiplies across screen</span></button>
+          <button type="button" class="ef-card" data-screen-ef="spotlight"><strong>🔦 Spotlight</strong><span>Dramatic beam focus</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Send Later Modal -->
+    <div id="modal-later" class="ios-modal glass-surface hidden">
+      <div class="ios-modal-header">
+        <button type="button" class="link-btn" data-close-modal>Cancel</button>
+        <h3>Send Later</h3>
+        <button type="button" class="link-btn strong" id="btn-later-confirm">Schedule</button>
+      </div>
+      <div class="ios-modal-body">
+        <p class="modal-hint">Scheduled messages appear in a dashed bubble and deliver automatically at your chosen time (up to 14 days).</p>
+        <div class="preset-chips">
+          <button type="button" class="preset-chip" data-mins="1">+1 min</button>
+          <button type="button" class="preset-chip" data-mins="15">+15 min</button>
+          <button type="button" class="preset-chip" data-mins="60">+1 hour</button>
+          <button type="button" class="preset-chip" data-mins="1440">Tomorrow</button>
+        </div>
+        <label class="ios-field" style="margin-top:10px;">
+          <span>Date &amp; Time</span>
+          <input type="datetime-local" id="later-datetime">
+        </label>
+        <label class="ios-field" style="margin-top:10px;">
+          <span>Message</span>
+          <textarea id="later-body" rows="3" placeholder="Type your scheduled iMessage..."></textarea>
+        </label>
+      </div>
+    </div>
+
+    <!-- Poll Builder Modal (iOS/iPadOS 26) -->
+    <div id="modal-poll" class="ios-modal glass-surface hidden">
+      <div class="ios-modal-header">
+        <button type="button" class="link-btn" data-close-modal>Cancel</button>
+        <h3>Create Poll</h3>
+        <button type="button" class="link-btn strong" id="btn-poll-send">Send</button>
+      </div>
+      <div class="ios-modal-body">
+        <label class="ios-field">
+          <span>Question</span>
+          <input type="text" id="poll-question" placeholder="Where should we eat?">
+        </label>
+        <div id="poll-options-wrap" class="poll-options-wrap">
+          <input type="text" class="poll-opt-input" placeholder="Option 1">
+          <input type="text" class="poll-opt-input" placeholder="Option 2">
+          <input type="text" class="poll-opt-input" placeholder="Option 3 (optional)">
+        </div>
+        <button type="button" class="link-btn" id="btn-poll-add-opt">+ Add Choice</button>
+        <label class="ios-switch-row" style="margin-top:10px;">
+          <span>Allow multiple choices</span>
+          <input type="checkbox" id="poll-multi">
+        </label>
+      </div>
+    </div>
+
+    <!-- Check In Modal (iOS 17/18) -->
+    <div id="modal-checkin" class="ios-modal glass-surface hidden">
+      <div class="ios-modal-header">
+        <button type="button" class="link-btn" data-close-modal>Cancel</button>
+        <h3>Check In</h3>
+        <button type="button" class="link-btn strong" id="btn-checkin-send">Send</button>
+      </div>
+      <div class="ios-modal-body">
+        <label class="ios-field">
+          <span>Destination / Activity</span>
+          <input type="text" id="checkin-dest" placeholder="e.g. Home, Campus Library, Coffee Shop">
+        </label>
+        <div class="auth-grid-2" style="margin-top:8px;">
+          <label class="ios-field">
+            <span>Status</span>
+            <select id="checkin-status" class="ios-select">
+              <option value="On my way">On my way</option>
+              <option value="Arrived safely">Arrived safely</option>
+              <option value="Starting timer">Starting timer</option>
+            </select>
+          </label>
+          <label class="ios-field">
+            <span>ETA (Minutes)</span>
+            <input type="number" id="checkin-eta" min="1" max="240" value="15">
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sketch / Apple Pencil Drawing Pad Modal -->
+    <div id="modal-sketch" class="ios-modal glass-surface hidden">
+      <div class="ios-modal-header">
+        <button type="button" class="link-btn" data-close-modal>Cancel</button>
+        <h3>Digital Touch / Sketch</h3>
+        <button type="button" class="link-btn strong" id="btn-sketch-send">Send</button>
+      </div>
+      <div class="ios-modal-body">
+        <div class="sketch-tools">
+          <button type="button" class="swatch active" data-ink="#007AFF" style="background:#007AFF;"></button>
+          <button type="button" class="swatch" data-ink="#FF2D55" style="background:#FF2D55;"></button>
+          <button type="button" class="swatch" data-ink="#34C759" style="background:#34C759;"></button>
+          <button type="button" class="swatch" data-ink="#FFCC00" style="background:#FFCC00;"></button>
+          <button type="button" class="swatch" data-ink="#FFFFFF" style="background:#FFFFFF;border:1px solid #888;"></button>
+          <button type="button" class="swatch" data-ink="#000000" style="background:#000000;"></button>
+          <button type="button" class="link-btn" id="btn-sketch-clear" style="margin-left:auto;">Clear</button>
+        </div>
+        <canvas id="sketch-canvas" width="520" height="320" class="sketch-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Stickers & Memoji Modal -->
+    <div id="modal-stickers" class="ios-modal glass-surface hidden">
+      <div class="ios-modal-header">
+        <button type="button" class="link-btn" data-close-modal>Done</button>
+        <h3>Stickers</h3>
+        <span style="width:42px;"></span>
+      </div>
+      <div class="ios-modal-body">
+        <div id="stickers-grid" class="stickers-grid"></div>
+      </div>
+    </div>
+
+    <!-- Profile & Account Settings Modal -->
+    <div id="modal-profile" class="ios-modal glass-surface hidden">
+      <div class="ios-modal-header">
+        <button type="button" class="link-btn" data-close-modal>Close</button>
+        <h3>Your Profile</h3>
+        <button type="button" class="link-btn strong" id="btn-profile-save">Save</button>
+      </div>
+      <div class="ios-modal-body">
+        <div class="profile-hero">
+          <div id="profile-avatar-preview" class="avatar-xl"></div>
+          <div>
+            <div id="profile-handle-badge" class="profile-handle-badge">@handle</div>
+            <button type="button" class="link-btn" id="btn-upload-avatar">Upload Photo</button>
+            <input type="file" id="profile-photo-input" accept="image/*" class="hidden">
+          </div>
+        </div>
+        <label class="ios-field">
+          <span>Display Name</span>
+          <input type="text" id="profile-display-name">
+        </label>
+        <label class="ios-field" style="margin-top:8px;">
+          <span>Emoji Overlay (leave empty for initials)</span>
+          <input type="text" id="profile-emoji" maxlength="4">
+        </label>
+        <label class="ios-field" style="margin-top:8px;">
+          <span>Bio / Status</span>
+          <input type="text" id="profile-bio" maxlength="100">
+        </label>
+        <div class="profile-toggles">
+          <label class="ios-switch-row">
+            <span>Sound Effects (Swoop &amp; Chime)</span>
+            <input type="checkbox" id="pref-sounds" checked>
+          </label>
+          <label class="ios-switch-row">
+            <span>Desktop / iPad Notifications</span>
+            <input type="checkbox" id="pref-notifs" checked>
+          </label>
+          <label class="ios-switch-row">
+            <span>Do Not Disturb (Focus)</span>
+            <input type="checkbox" id="pref-dnd">
+          </label>
+        </div>
+        <button type="button" class="ios-danger-btn" id="btn-signout" style="margin-top:14px;">Sign Out</button>
+      </div>
+    </div>
+
+    <!-- Cloud Setup Modal (Supabase for Forever Cross-Device Accounts on GitHub Pages) -->
+    <div id="modal-cloud" class="ios-modal glass-surface hidden">
+      <div class="ios-modal-header">
+        <button type="button" class="link-btn" data-close-modal>Close</button>
+        <h3>GitHub Pages Cloud Setup</h3>
+        <button type="button" class="link-btn strong" id="btn-cloud-save">Connect</button>
+      </div>
+      <div class="ios-modal-body">
+        <p class="modal-hint">
+          GitHub Pages hosts static files. Connect a free <strong>Supabase</strong> project so anyone on any iPad can sign up with a username/password/@handle, save everything forever, and chat in real time!
+        </p>
+        <ol class="cloud-steps">
+          <li>Create a free project at <strong>supabase.com</strong>.</li>
+          <li>Open <strong>SQL Editor</strong> and run the schema below (one click copy).</li>
+          <li>Paste your <strong>Project URL</strong> &amp; <strong>Anon / Publishable Key</strong> below (or in <code>config.js</code> before pushing to GitHub).</li>
+        </ol>
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <button type="button" class="ios-secondary-btn" id="btn-copy-sql">📋 Copy supabase-schema.sql</button>
+          <button type="button" class="ios-secondary-btn" id="btn-copy-config">⚙️ Copy config.js Snippet</button>
+        </div>
+        <label class="ios-field">
+          <span>Supabase Project URL</span>
+          <input type="url" id="cloud-url" placeholder="https://yourproject.supabase.co">
+        </label>
+        <label class="ios-field" style="margin-top:8px;">
+          <span>Supabase Anon / Publishable Key</span>
+          <input type="text" id="cloud-key" placeholder="eyJhbGci... or sb_publishable_...">
+        </label>
+        <div id="cloud-status-msg" class="auth-error"></div>
+        <button type="button" class="link-btn" id="btn-cloud-reset" style="margin-top:8px;color:#FF3B30;">Disconnect &amp; Switch to Local Mode</button>
+      </div>
+    </div>
+
+    <!-- Image Lightbox -->
+    <div id="modal-lightbox" class="lightbox hidden">
+      <button type="button" class="lightbox-close" data-close-modal>✕</button>
+      <img id="lightbox-img" alt="Preview">
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./storage.js"></script>
+  <script src="./effects.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
